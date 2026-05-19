@@ -10,6 +10,7 @@ const metricTotalEl = document.getElementById("metricTotal");
 const metricSuccessEl = document.getElementById("metricSuccess");
 const metricAvgEl = document.getElementById("metricAvg");
 const resetStatsBtn = document.getElementById("resetStatsBtn");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
 const HISTORY_KEY = "team-brief-ai-history";
 const MAX_HISTORY_ITEMS = 5;
@@ -25,6 +26,19 @@ let activeController = null;
 
 function formatMs(ms) {
   return `${Math.round(ms)} ms`;
+}
+
+function normalizeHistoryItem(item) {
+  if (typeof item === "string") {
+    return { question: item, answer: "" };
+  }
+  if (item && typeof item === "object" && typeof item.question === "string") {
+    return {
+      question: item.question,
+      answer: typeof item.answer === "string" ? item.answer : "",
+    };
+  }
+  return null;
 }
 
 function startTypingIndicator() {
@@ -55,7 +69,11 @@ function stopTypingIndicator() {
 function loadHistory() {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.map(normalizeHistoryItem).filter(Boolean).slice(0, MAX_HISTORY_ITEMS);
   } catch {
     return [];
   }
@@ -105,6 +123,12 @@ function resetStats() {
   setStatus("Статистика запросов сброшена.");
 }
 
+function clearHistory() {
+  saveHistory([]);
+  renderHistory();
+  setStatus("Последние запросы очищены.");
+}
+
 function renderHistory() {
   const items = loadHistory();
   historyList.innerHTML = "";
@@ -118,7 +142,19 @@ function renderHistory() {
 
   items.forEach((item) => {
     const li = document.createElement("li");
-    li.textContent = item;
+    const details = document.createElement("details");
+    details.className = "history-entry";
+
+    const summary = document.createElement("summary");
+    summary.textContent = item.question;
+
+    const answer = document.createElement("div");
+    answer.className = "history-answer";
+    answer.textContent = item.answer || "Ответ не сохранён для этой записи.";
+
+    details.appendChild(summary);
+    details.appendChild(answer);
+    li.appendChild(details);
     historyList.appendChild(li);
   });
 }
@@ -180,10 +216,10 @@ async function askAI() {
     updateStats(true, elapsed);
 
     const currentHistory = loadHistory();
-    const updated = [question, ...currentHistory.filter((q) => q !== question)].slice(
-      0,
-      MAX_HISTORY_ITEMS
-    );
+    const updated = [
+      { question, answer: data.answer },
+      ...currentHistory.filter((item) => item.question !== question),
+    ].slice(0, MAX_HISTORY_ITEMS);
     saveHistory(updated);
     renderHistory();
   } catch (error) {
@@ -230,6 +266,7 @@ askBtn.addEventListener("click", askAI);
 stopBtn.addEventListener("click", stopRequest);
 copyBtn.addEventListener("click", copyAnswer);
 resetStatsBtn.addEventListener("click", resetStats);
+clearHistoryBtn.addEventListener("click", clearHistory);
 
 renderPresets();
 renderStats();
