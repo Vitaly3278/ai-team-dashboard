@@ -78,6 +78,12 @@ ai-team-dashboard/
   .env.example
 ```
 
+## Скриншоты
+
+Главный экран приложения:
+
+![Team Brief AI main screen](screenshots/main.png)
+
 ## Почему решение соответствует заданию
 
 - Реальная интеграция с LLM API
