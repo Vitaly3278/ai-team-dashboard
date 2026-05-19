@@ -203,6 +203,19 @@ button.danger {
   justify-content: center;
 }
 
+.author-note {
+  margin: 12px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+.author-note span {
+  color: #dce8ff;
+  font-weight: 600;
+}
+
 .answer-block h2,
 .history-card h2 {
   margin-top: 0;
