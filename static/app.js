@@ -9,6 +9,7 @@ const presetsEl = document.getElementById("presets");
 const metricTotalEl = document.getElementById("metricTotal");
 const metricSuccessEl = document.getElementById("metricSuccess");
 const metricAvgEl = document.getElementById("metricAvg");
+const resetStatsBtn = document.getElementById("resetStatsBtn");
 
 const HISTORY_KEY = "team-brief-ai-history";
 const MAX_HISTORY_ITEMS = 5;
@@ -96,6 +97,12 @@ function updateStats(isSuccess, latencyMs) {
   stats.totalLatencyMs += latencyMs;
   saveStats(stats);
   renderStats();
+}
+
+function resetStats() {
+  saveStats({ total: 0, successful: 0, totalLatencyMs: 0 });
+  renderStats();
+  setStatus("Статистика запросов сброшена.");
 }
 
 function renderHistory() {
@@ -222,6 +229,7 @@ async function copyAnswer() {
 askBtn.addEventListener("click", askAI);
 stopBtn.addEventListener("click", stopRequest);
 copyBtn.addEventListener("click", copyAnswer);
+resetStatsBtn.addEventListener("click", resetStats);
 
 renderPresets();
 renderStats();

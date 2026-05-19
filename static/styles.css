@@ -212,7 +212,12 @@ button.danger {
 .metrics {
   display: grid;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
+}
+
+.reset-btn {
+  width: 100%;
+  margin-bottom: 24px;
 }
 
 .metric {
