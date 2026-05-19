@@ -27,6 +27,7 @@
 
         <div class="actions">
           <button id="askBtn">Спросить AI</button>
+          <button id="stopBtn" class="danger" disabled>Остановить</button>
           <button id="copyBtn" class="secondary" disabled>Копировать ответ</button>
         </div>
 
@@ -35,6 +36,16 @@
         <article class="answer-block">
           <h2>Ответ</h2>
           <pre id="answer">Здесь появится ответ...</pre>
+          <div class="answer-footer">
+            <a
+              class="provider-badge"
+              href="https://openrouter.ai"
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              Powered by OpenRouter
+            </a>
+          </div>
         </article>
       </section>
 

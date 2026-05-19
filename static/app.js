@@ -1,4 +1,5 @@
 const askBtn = document.getElementById("askBtn");
+const stopBtn = document.getElementById("stopBtn");
 const copyBtn = document.getElementById("copyBtn");
 const questionInput = document.getElementById("question");
 const answerEl = document.getElementById("answer");
@@ -18,9 +19,36 @@ const PRESET_QUESTIONS = [
   "Предложи приоритизацию задач спринта по Impact/Effort.",
   "Подготовь шаблон ежедневного async-статуса для команды.",
 ];
+let typingTimer = null;
+let activeController = null;
 
 function formatMs(ms) {
   return `${Math.round(ms)} ms`;
+}
+
+function startTypingIndicator() {
+  if (typingTimer) {
+    clearInterval(typingTimer);
+  }
+
+  let dots = 0;
+  const render = () => {
+    dots = (dots % 3) + 1;
+    const suffix = ".".repeat(dots);
+    const text = `Печатает ответ${suffix}`;
+    setStatus(text);
+    answerEl.textContent = text;
+  };
+
+  render();
+  typingTimer = setInterval(render, 420);
+}
+
+function stopTypingIndicator() {
+  if (typingTimer) {
+    clearInterval(typingTimer);
+    typingTimer = null;
+  }
 }
 
 function loadHistory() {
@@ -118,16 +146,18 @@ async function askAI() {
   }
 
   askBtn.disabled = true;
+  stopBtn.disabled = false;
   copyBtn.disabled = true;
-  setStatus("Думаю над ответом...");
-  answerEl.textContent = "Генерирую ответ...";
+  startTypingIndicator();
   const startedAt = performance.now();
+  activeController = new AbortController();
 
   try {
     const response = await fetch("/api/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
+      signal: activeController.signal,
     });
     const data = await response.json();
 
@@ -135,6 +165,7 @@ async function askAI() {
       throw new Error(data.error || "Ошибка при получении ответа.");
     }
 
+    stopTypingIndicator();
     answerEl.textContent = data.answer;
     copyBtn.disabled = false;
     const elapsed = performance.now() - startedAt;
@@ -149,13 +180,29 @@ async function askAI() {
     saveHistory(updated);
     renderHistory();
   } catch (error) {
-    answerEl.textContent = "Не удалось получить ответ.";
-    setStatus(error.message || "Произошла ошибка.", true);
+    stopTypingIndicator();
     const elapsed = performance.now() - startedAt;
-    updateStats(false, elapsed);
+    if (error.name === "AbortError") {
+      answerEl.textContent = "Запрос остановлен пользователем.";
+      setStatus("Остановлено.");
+    } else {
+      answerEl.textContent = "Не удалось получить ответ.";
+      setStatus(error.message || "Произошла ошибка.", true);
+      updateStats(false, elapsed);
+    }
   } finally {
+    stopTypingIndicator();
+    activeController = null;
     askBtn.disabled = false;
+    stopBtn.disabled = true;
   }
+}
+
+function stopRequest() {
+  if (!activeController) {
+    return;
+  }
+  activeController.abort();
 }
 
 async function copyAnswer() {
@@ -173,6 +220,7 @@ async function copyAnswer() {
 }
 
 askBtn.addEventListener("click", askAI);
+stopBtn.addEventListener("click", stopRequest);
 copyBtn.addEventListener("click", copyAnswer);
 
 renderPresets();
