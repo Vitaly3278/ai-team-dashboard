@@ -43,7 +43,7 @@ uvicorn app.main:app --reload
 ```env
 OPENAI_API_KEY=sk-or-...
 OPENAI_BASE_URL=https://openrouter.ai/api/v1
-OPENAI_MODEL=qwen/qwen3-coder:free
+OPENAI_MODEL=openai/gpt-4o-mini
 ```
 
 ### DeepSeek
