@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Team Brief AI</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <section class="card">
+        <div class="title-wrap">
+          <h1>Team Brief AI</h1>
+          <p>Мини-дашборд для быстрых ответов команды</p>
+        </div>
+
+        <label for="question">Ваш вопрос</label>
+        <textarea
+          id="question"
+          placeholder="Например: Составь план релиза новой фичи на 1 неделю с рисками"
+          rows="5"
+        ></textarea>
+        <div class="preset-wrap">
+          <p class="preset-label">Быстрые пресеты</p>
+          <div id="presets" class="presets"></div>
+        </div>
+
+        <div class="actions">
+          <button id="askBtn">Спросить AI</button>
+          <button id="copyBtn" class="secondary" disabled>Копировать ответ</button>
+        </div>
+
+        <div id="status" class="status"></div>
+
+        <article class="answer-block">
+          <h2>Ответ</h2>
+          <pre id="answer">Здесь появится ответ...</pre>
+        </article>
+      </section>
+
+      <aside class="card history-card">
+        <h2>Мини-метрики</h2>
+        <div class="metrics">
+          <div class="metric">
+            <span class="metric-label">Запросов</span>
+            <strong id="metricTotal">0</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Успешность</span>
+            <strong id="metricSuccess">0%</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Среднее время</span>
+            <strong id="metricAvg">0 ms</strong>
+          </div>
+        </div>
+        <h2>Последние запросы</h2>
+        <ul id="historyList"></ul>
+      </aside>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>

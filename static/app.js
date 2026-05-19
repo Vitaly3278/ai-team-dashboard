@@ -1,0 +1,180 @@
+const askBtn = document.getElementById("askBtn");
+const copyBtn = document.getElementById("copyBtn");
+const questionInput = document.getElementById("question");
+const answerEl = document.getElementById("answer");
+const statusEl = document.getElementById("status");
+const historyList = document.getElementById("historyList");
+const presetsEl = document.getElementById("presets");
+const metricTotalEl = document.getElementById("metricTotal");
+const metricSuccessEl = document.getElementById("metricSuccess");
+const metricAvgEl = document.getElementById("metricAvg");
+
+const HISTORY_KEY = "team-brief-ai-history";
+const MAX_HISTORY_ITEMS = 5;
+const STATS_KEY = "team-brief-ai-stats";
+const PRESET_QUESTIONS = [
+  "Составь план релиза новой фичи на 7 дней с рисками и зависимостями.",
+  "Сформируй краткое резюме встречи: решения, владельцы задач, сроки.",
+  "Предложи приоритизацию задач спринта по Impact/Effort.",
+  "Подготовь шаблон ежедневного async-статуса для команды.",
+];
+
+function formatMs(ms) {
+  return `${Math.round(ms)} ms`;
+}
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory(items) {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY_ITEMS)));
+}
+
+function loadStats() {
+  try {
+    const raw = localStorage.getItem(STATS_KEY);
+    return raw ? JSON.parse(raw) : { total: 0, successful: 0, totalLatencyMs: 0 };
+  } catch {
+    return { total: 0, successful: 0, totalLatencyMs: 0 };
+  }
+}
+
+function saveStats(stats) {
+  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+}
+
+function renderStats() {
+  const stats = loadStats();
+  const successRate = stats.total ? Math.round((stats.successful / stats.total) * 100) : 0;
+  const avgLatency = stats.total ? stats.totalLatencyMs / stats.total : 0;
+
+  metricTotalEl.textContent = String(stats.total);
+  metricSuccessEl.textContent = `${successRate}%`;
+  metricAvgEl.textContent = formatMs(avgLatency);
+}
+
+function updateStats(isSuccess, latencyMs) {
+  const stats = loadStats();
+  stats.total += 1;
+  if (isSuccess) {
+    stats.successful += 1;
+  }
+  stats.totalLatencyMs += latencyMs;
+  saveStats(stats);
+  renderStats();
+}
+
+function renderHistory() {
+  const items = loadHistory();
+  historyList.innerHTML = "";
+
+  if (!items.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "История пока пуста";
+    historyList.appendChild(empty);
+    return;
+  }
+
+  items.forEach((item) => {
+    const li = document.createElement("li");
+    li.textContent = item;
+    historyList.appendChild(li);
+  });
+}
+
+function setStatus(text, isError = false) {
+  statusEl.textContent = text;
+  statusEl.classList.toggle("error", isError);
+}
+
+function renderPresets() {
+  presetsEl.innerHTML = "";
+  PRESET_QUESTIONS.forEach((prompt) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "preset-btn";
+    button.textContent = prompt.slice(0, 48) + (prompt.length > 48 ? "..." : "");
+    button.title = prompt;
+    button.addEventListener("click", () => {
+      questionInput.value = prompt;
+      questionInput.focus();
+      setStatus("Пресет вставлен. Нажмите «Спросить AI».");
+    });
+    presetsEl.appendChild(button);
+  });
+}
+
+async function askAI() {
+  const question = questionInput.value.trim();
+  if (question.length < 3) {
+    setStatus("Введите более подробный вопрос (минимум 3 символа).", true);
+    return;
+  }
+
+  askBtn.disabled = true;
+  copyBtn.disabled = true;
+  setStatus("Думаю над ответом...");
+  answerEl.textContent = "Генерирую ответ...";
+  const startedAt = performance.now();
+
+  try {
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || "Ошибка при получении ответа.");
+    }
+
+    answerEl.textContent = data.answer;
+    copyBtn.disabled = false;
+    const elapsed = performance.now() - startedAt;
+    setStatus(`Готово за ${formatMs(elapsed)}.`);
+    updateStats(true, elapsed);
+
+    const currentHistory = loadHistory();
+    const updated = [question, ...currentHistory.filter((q) => q !== question)].slice(
+      0,
+      MAX_HISTORY_ITEMS
+    );
+    saveHistory(updated);
+    renderHistory();
+  } catch (error) {
+    answerEl.textContent = "Не удалось получить ответ.";
+    setStatus(error.message || "Произошла ошибка.", true);
+    const elapsed = performance.now() - startedAt;
+    updateStats(false, elapsed);
+  } finally {
+    askBtn.disabled = false;
+  }
+}
+
+async function copyAnswer() {
+  const text = answerEl.textContent.trim();
+  if (!text || text === "Здесь появится ответ..." || text === "Не удалось получить ответ.") {
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Ответ скопирован в буфер.");
+  } catch {
+    setStatus("Не получилось скопировать ответ.", true);
+  }
+}
+
+askBtn.addEventListener("click", askAI);
+copyBtn.addEventListener("click", copyAnswer);
+
+renderPresets();
+renderStats();
+renderHistory();
